@@ -130,7 +130,7 @@ const handleSubmit = async (e) => {
 
     if (response.data.success) {
       alert("Admission application submitted successfully!");
-      router.push("/dashboard");
+      router.push("/userDashboard");
     } else {
       alert(response.data.message || "Something went wrong!");
     }

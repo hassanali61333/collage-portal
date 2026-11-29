@@ -22,10 +22,15 @@ export async function getAdmissionSettings(request) {
           { status: 404 }
         );
       }
-      return NextResponse.json(
-        { success: true, data: setting },
-        { status: 200 }
-      );
+         return NextResponse.json(
+      { success: true, data: settings },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30",
+        },
+      }
+    );
     }
 
     // list, optionally filtered
