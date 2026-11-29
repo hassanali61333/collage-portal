@@ -104,28 +104,38 @@ export async function setSeatConfig(req) {
 export async function getSeatAvailability() {
   try {
     await connectDB();
-    const configs = await SeatConfig.find();
 
-    const result = await Promise.all(
-      configs.map(async (config) => {
-        const filled = await AdmissionModel.countDocuments({
-          classInAdmission: config.className,
-          shift: config.shift,
-        });
+    const [configs, counts] = await Promise.all([
+      SeatConfig.find().select("className shift totalSeats meritNo").lean(),
+      AdmissionModel.aggregate([
+        {
+          $group: {
+            _id: { className: "$classInAdmission", shift: "$shift" },
+            filled: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
 
-        const total = config.totalSeats ?? 0;
-
-        return {
-          _id: config._id,
-          className: config.className,
-          shift: config.shift,
-          totalSeats: config.totalSeats ?? null,
-          meritNo: config.meritNo ?? null,
-          filledSeats: filled,
-          remainingSeats: Math.max(total - filled, 0),
-        };
-      })
+    const keyOf = (className, shift) => JSON.stringify([className, shift]);
+    const filledMap = new Map(
+      counts.map((c) => [keyOf(c._id.className, c._id.shift), c.filled])
     );
+
+    const result = configs.map((config) => {
+      const filled = filledMap.get(keyOf(config.className, config.shift)) ?? 0;
+      const total = config.totalSeats ?? 0;
+
+      return {
+        _id: config._id,
+        className: config.className,
+        shift: config.shift,
+        totalSeats: config.totalSeats ?? null,
+        meritNo: config.meritNo ?? null,
+        filledSeats: filled,
+        remainingSeats: Math.max(total - filled, 0),
+      };
+    });
 
     return {
       success: true,
