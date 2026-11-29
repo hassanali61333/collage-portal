@@ -22,15 +22,10 @@ export async function getAdmissionSettings(request) {
           { status: 404 }
         );
       }
-         return NextResponse.json(
-      { success: true, data: settings },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30",
-        },
-      }
-    );
+      return NextResponse.json(
+        { success: true, data: setting },
+        { status: 200 }
+      );
     }
 
     // list, optionally filtered
@@ -47,13 +42,18 @@ export async function getAdmissionSettings(request) {
       filter.isMeritListPublished = isMeritListPublished === "true";
     }
 
-    const settings = await AdmissionSetting.find(filter).sort({
-      className: 1,
-    });
+    const settings = await AdmissionSetting.find(filter)
+      .sort({ className: 1 })
+      .lean();
 
     return NextResponse.json(
       { success: true, data: settings },
-      { status: 200 }
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30",
+        },
+      }
     );
   } catch (error) {
     return NextResponse.json(
